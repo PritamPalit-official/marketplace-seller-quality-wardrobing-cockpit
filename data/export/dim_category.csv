@@ -1,0 +1,6 @@
+category_id,category_name,total_orders,returned_orders,defective_orders,post_event_returns,gross_gmv,cogs_and_outbound,net_margin_pre_returns,reverse_logistics_cost,refurbishment_loss,net_margin_post_returns,category_peer_median_return_rate,wardrobing_accounts_count,category_return_rate_pct,category_peer_median_return_rate_pct,wardrobing_threshold_rate_pct,target_rev_log_cost,return_adjusted_roi_pct
+CAT-01,Apparel & Footwear,71670,15870,6392,3103,6434139.88,3603117.71,2831022.17,154536.75,397235.8,2279249.62,0.2,381,22.14,20.0,60.0,9.5,54.86
+CAT-02,Electronics,47338,8569,3713,1918,12164197.53,8758222.66,3405974.87,140406.72,779856.96,2485711.19,0.14285714285714285,448,18.1,14.29,42.86,16.0,25.68
+CAT-03,Beauty & Personal Care,38566,5185,2737,758,2144450.29,1029335.4,1115114.89,34639.29,158231.67,922243.93,0.1111111111111111,260,13.44,11.11,33.33,6.5,75.46
+CAT-04,Home & Kitchen,43967,7703,4659,967,5122160.67,3278183.73,1843976.94,98748.23,293211.14,1452017.57,0.14285714285714285,236,17.52,14.29,42.86,12.5,39.56
+CAT-05,Accessories,38459,8457,4059,1547,2747595.13,1428749.95,1318845.18,60648.55,166240.53,1091956.1,0.2,197,21.99,20.0,60.0,7.0,65.95

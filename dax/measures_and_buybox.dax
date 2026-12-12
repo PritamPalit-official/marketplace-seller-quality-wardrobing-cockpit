@@ -1,0 +1,198 @@
+// =============================================================================
+// Power BI PL-300 Semantic Model Measures & Field Parameter
+// Project: Marketplace Seller Quality, Wardrobing Return-Fraud & Buy-Box Cockpit
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// 1. Core Volume & Unit Economics Measures
+// -----------------------------------------------------------------------------
+
+Total Orders =
+COUNTROWS ( FactMarketplaceOrders )
+
+Gross GMV =
+SUM ( FactMarketplaceOrders[gross_gmv] )
+
+COGS & Outbound =
+SUM ( FactMarketplaceOrders[cogs_and_outbound] )
+
+Net Margin Pre-Returns =
+SUM ( FactMarketplaceOrders[net_margin_pre_returns] )
+
+Reverse Logistics Cost =
+SUM ( FactMarketplaceOrders[reverse_logistics_cost] )
+
+Refurbishment Loss =
+SUM ( FactMarketplaceOrders[refurbishment_loss] )
+
+Total Return Drag =
+[Reverse Logistics Cost] + [Refurbishment Loss]
+
+Net Margin Post-Returns =
+SUM ( FactMarketplaceOrders[net_margin_post_returns] )
+
+Margin Erosion % =
+DIVIDE ( [Total Return Drag], [Net Margin Pre-Returns], 0 )
+
+Pre-Return ROI % =
+DIVIDE ( [Net Margin Pre-Returns], [COGS & Outbound], 0 )
+
+Return-Adjusted ROI =
+VAR TotalCost =
+    [COGS & Outbound] + [Reverse Logistics Cost] + [Refurbishment Loss]
+RETURN
+    DIVIDE ( [Net Margin Post-Returns], TotalCost, 0 )
+
+
+// -----------------------------------------------------------------------------
+// 2. Operational Quality & Buy-Box Governance Measures
+//    Composite Seller Health Index (0-100):
+//      40% On-Time Dispatch + 35% Inverted Defect/Return Rate + 25% Rating
+// -----------------------------------------------------------------------------
+
+On-Time Dispatch % =
+DIVIDE (
+    SUM ( FactMarketplaceOrders[is_on_time_dispatch] ),
+    [Total Orders],
+    0
+) * 100
+
+Defect & Return Rate % =
+DIVIDE (
+    SUM ( FactMarketplaceOrders[is_defect_or_return] ),
+    [Total Orders],
+    0
+) * 100
+
+Inverted Defect & Return Score =
+MAX ( 0, 100 - [Defect & Return Rate %] )
+
+Avg Verified Review Rating =
+AVERAGE ( FactMarketplaceOrders[verified_review_rating] )
+
+Review Rating Scaled (0-100) =
+DIVIDE ( [Avg Verified Review Rating], 5, 0 ) * 100
+
+Composite Seller Health Index =
+ROUND (
+    0.40 * [On-Time Dispatch %]
+        + 0.35 * [Inverted Defect & Return Score]
+        + 0.25 * [Review Rating Scaled (0-100)],
+    2
+)
+
+Buy-Box Eligibility Status =
+VAR HealthScore = [Composite Seller Health Index]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( HealthScore ), BLANK (),
+        HealthScore >= 75, "Eligible",
+        HealthScore >= 60, "Watchlist",
+        "Buy-Box Suspended"
+    )
+
+Eligible Sellers =
+CALCULATE (
+    DISTINCTCOUNT ( DimSeller[seller_id] ),
+    DimSeller[buybox_status] = "Eligible"
+)
+
+Watchlist Sellers =
+CALCULATE (
+    DISTINCTCOUNT ( DimSeller[seller_id] ),
+    DimSeller[buybox_status] = "Watchlist"
+)
+
+Suspended Sellers =
+CALCULATE (
+    DISTINCTCOUNT ( DimSeller[seller_id] ),
+    DimSeller[buybox_status] = "Buy-Box Suspended"
+)
+
+GMV at Risk (Watchlist + Suspended) =
+CALCULATE (
+    [Gross GMV],
+    DimSeller[buybox_status] IN { "Watchlist", "Buy-Box Suspended" }
+)
+
+
+// -----------------------------------------------------------------------------
+// 3. Wardrobing & Serial-Returner Forensics (3x Category Peer Median)
+// -----------------------------------------------------------------------------
+
+Returned Orders =
+SUM ( FactMarketplaceOrders[is_returned] )
+
+Return Rate % =
+DIVIDE ( [Returned Orders], [Total Orders], 0 )
+
+Post-Event Returns =
+SUM ( FactMarketplaceOrders[is_post_event_return] )
+
+Post-Event Return Share % =
+DIVIDE ( [Post-Event Returns], [Returned Orders], 0 )
+
+Category Peer Median Return Rate =
+MEDIANX (
+    FILTER (
+        ALLSELECTED ( DimBuyer ),
+        DimBuyer[total_orders] >= 3
+            && DimBuyer[primary_category_id] = SELECTEDVALUE ( DimCategory[category_id] )
+    ),
+    DimBuyer[buyer_return_rate]
+)
+
+Wardrobing 3x Threshold Rate =
+[Category Peer Median Return Rate] * 3
+
+Flagged Wardrobing Accounts =
+CALCULATE (
+    DISTINCTCOUNT ( DimBuyer[buyer_id] ),
+    DimBuyer[is_wardrobing_account] = 1
+)
+
+Wardrobing Return Leakage ($) =
+CALCULATE (
+    [Total Return Drag],
+    DimBuyer[is_wardrobing_account] = 1
+)
+
+Wardrobing Loss Share % =
+DIVIDE ( [Wardrobing Return Leakage ($)], [Total Return Drag], 0 )
+
+Thu-Fri Event Window Return Drag =
+CALCULATE (
+    [Total Return Drag],
+    DimDate[is_thu_fri_event_window] = 1
+)
+
+
+// -----------------------------------------------------------------------------
+// 4. Field Parameter Metric Switcher Table & Dynamic Measure
+//    In Power BI Desktop: Modeling -> New Parameter -> Fields
+// -----------------------------------------------------------------------------
+
+Metric Switcher = {
+    ( "Gross GMV", NAMEOF ( [Gross GMV] ), 0 ),
+    ( "Net Margin Post-Returns", NAMEOF ( [Net Margin Post-Returns] ), 1 ),
+    ( "Return-Adjusted ROI", NAMEOF ( [Return-Adjusted ROI] ), 2 )
+}
+
+Selected Cockpit Metric =
+SWITCH (
+    SELECTEDVALUE ( 'Metric Switcher'[Metric Switcher Order], 0 ),
+    0, [Gross GMV],
+    1, [Net Margin Post-Returns],
+    2, [Return-Adjusted ROI],
+    [Gross GMV]
+)
+
+Selected Cockpit Metric Formatted =
+SWITCH (
+    SELECTEDVALUE ( 'Metric Switcher'[Metric Switcher Order], 0 ),
+    0, FORMAT ( [Gross GMV], "$#,##0" ),
+    1, FORMAT ( [Net Margin Post-Returns], "$#,##0" ),
+    2, FORMAT ( [Return-Adjusted ROI], "0.00%" ),
+    FORMAT ( [Gross GMV], "$#,##0" )
+)
