@@ -1,5 +1,7 @@
 # Marketplace Seller Quality, Wardrobing Return-Fraud & Buy-Box Cockpit
 
+**Live Streamlit App:** [https://pritampalit-official-marketplace-seller-quality-ward-app-izwcmg.streamlit.app/](https://pritampalit-official-marketplace-seller-quality-ward-app-izwcmg.streamlit.app/)
+
 An end-to-end **PL-300 Power BI, DuckDB SQL, Python & Streamlit Governance Cockpit** that scores **500 marketplace sellers** for automated Buy-Box eligibility, detects **wardrobing / serial-returner abuse** across **28,000 buyer accounts** (`> 3×` category peer-median return rate), and quantifies **reverse-logistics & refurbishment margin erosion** across **240,000 order ledger transactions** (`2025-01-01` to `2026-06-30`).
 
 ---
